@@ -684,8 +684,9 @@ def main():
 
     REPORT["pass"] = PASS
     REPORT["fails"] = FAILS
-    (ART_DIR / "test-report.json").write_text(json.dumps(REPORT, ensure_ascii=False, indent=2), encoding="utf-8")
-    (SHOTS_DIR / "test-report.json").write_text(json.dumps(REPORT, ensure_ascii=False, indent=2), encoding="utf-8")
+    report_name = "test-report-live.json" if live_only else "test-report.json"
+    (ART_DIR / report_name).write_text(json.dumps(REPORT, ensure_ascii=False, indent=2), encoding="utf-8")
+    (SHOTS_DIR / report_name).write_text(json.dumps(REPORT, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"\nRESULT: {PASS} passed · {len(FAILS)} failed · shots in {SHOTS_DIR}")
     if FAILS:
         for f in FAILS:
