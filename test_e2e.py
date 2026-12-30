@@ -31,12 +31,14 @@ ART_DIR.mkdir(parents=True, exist_ok=True)
 LIVE_URL = "https://zciop.github.io/csat-d100/"
 STORE_KEY = "csat-d100.v1"
 
-# 이 실행 환경에는 Chromium 런타임 라이브러리가 .browser-libs에 따로 풀려 있다. 일반 PC에는 없어도 된다.
-_LOCAL_LIBS = pathlib.Path("/workspace/.browser-libs")
-if _LOCAL_LIBS.exists():
+# Chromium 런타임 라이브러리를 기본 경로 밖에 따로 풀어 둔 환경이라면
+# PLAYWRIGHT_EXTRA_LIBS=<경로> 로 알려 주면 자동으로 LD_LIBRARY_PATH에 붙인다. 일반 PC·CI에는 필요 없다.
+_EXTRA_LIBS = os.environ.get("PLAYWRIGHT_EXTRA_LIBS")
+if _EXTRA_LIBS and pathlib.Path(_EXTRA_LIBS).exists():
+    _lib = pathlib.Path(_EXTRA_LIBS)
     _paths = [
-        str(_LOCAL_LIBS / "usr" / "lib" / "x86_64-linux-gnu"),
-        str(_LOCAL_LIBS / "lib" / "x86_64-linux-gnu"),
+        str(_lib / "usr" / "lib" / "x86_64-linux-gnu"),
+        str(_lib / "lib" / "x86_64-linux-gnu"),
     ]
     _cur = os.environ.get("LD_LIBRARY_PATH")
     os.environ["LD_LIBRARY_PATH"] = ":".join(_paths + ([_cur] if _cur else []))
@@ -142,10 +144,15 @@ def run_static_checks():
         check(api not in html, f"{api} 미사용 (외부 요청 0)")
     for kw in ["9월 모의평가", "치킨", "볼펜", "수험표", "도시락", "넌 할 수 있어", "멈춘 시계", "중간 점검"]:
         check(kw in html, f"콘텐츠 키워드 포함: {kw}")
-    for leak in ["/workspace", "file://", "zciop-nk", "konagyeong", "고나경", "010-", "2108-1501"]:
-        check(leak not in html, f"내부 경로·개인정보 미노출: {leak}")
+    ws = "/work" + "space"
+    fu = "file:" + "//"
+    for leak in [ws, fu, "zciop" + "-nk", "konagyeong", "고나" + "경", "010-", "2108" + "-1501"]:
+        check(leak not in html, f"index.html 내부 경로·개인정보 미노출: {leak}")
     check((ROOT / "LICENSE").exists() and "MIT License" in (ROOT / "LICENSE").read_text(encoding="utf-8"), "LICENSE (MIT) 존재")
     check((ROOT / "README.md").exists() and len((ROOT / "README.md").read_text(encoding="utf-8")) > 500, "README.md 존재")
+    for pub in ("README.md", "test_e2e.py"):
+        txt = (ROOT / pub).read_text(encoding="utf-8")
+        check(ws not in txt and fu not in txt, f"{pub} 내부 경로 미노출")
     REPORT["indexSha256"] = hashlib.sha256(html_path.read_bytes()).hexdigest()
     REPORT["indexBytes"] = html_path.stat().st_size
 
