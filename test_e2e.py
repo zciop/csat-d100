@@ -139,7 +139,8 @@ def run_static_checks():
     check(len(ext_tags) == 0, "외부 리소스 태그 0", str(ext_tags[:3]))
     check("@import" not in html and "url(http" not in html, "CSS @import·url(http 0")
     check(len(re.findall(r"<script\b[^>]*\bsrc=", html, flags=re.I)) == 0, "외부 script src 0")
-    check(len(re.findall(r"<script\b", html, flags=re.I)) == 1, "인라인 script 1개")
+    # growth hook v1(#gh-hub)이 인라인 스크립트 1개(본체 + #gh-hub-script)를 추가한다.
+    check(len(re.findall(r"<script\b", html, flags=re.I)) == 2, "인라인 script 2개 (본체 + growth hook)")
     for api in ("fetch(", "XMLHttpRequest", "WebSocket", "sendBeacon", "EventSource"):
         check(api not in html, f"{api} 미사용 (외부 요청 0)")
     for kw in ["9월 모의평가", "치킨", "볼펜", "수험표", "도시락", "넌 할 수 있어", "멈춘 시계", "중간 점검"]:
